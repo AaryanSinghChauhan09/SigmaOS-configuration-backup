@@ -268,7 +268,7 @@ mod tests {
         let src = std::env::temp_dir().join(format!("sigmaos-bak-src-{}", std::process::id()));
         std::fs::create_dir_all(&src).unwrap();
         std::fs::write(src.join("cfg.txt"), "hello").unwrap();
-        let name = m.create(&[src.clone()]).unwrap();
+        let name = m.create(std::slice::from_ref(&src)).unwrap();
         assert!(name.ends_with(".tar.gz"));
         assert!(m.root.join(&name).exists());
         let snaps = m.list().unwrap();
@@ -307,7 +307,7 @@ mod tests {
         // slash — for tempdir paths this breaks. Use a source already
         // under /tmp is absolute; create() strips '/' making it relative
         // to '/'. That still works since /tmp/... resolves identically.
-        let name = m.create(&[src.clone()]).unwrap();
+        let name = m.create(std::slice::from_ref(&src)).unwrap();
 
         // Corrupt then restore. Archive paths are relative to base "/"
         // (tmp/...), so extract into a scratch dir and compare there.
