@@ -1,20 +1,19 @@
-//! SigmaOS-configuration-backup — CLI over the persistent backup store.
+//! SigmaOS-configuration-backup — config backup CLI.
 //!
 //! Commands:
-//!   backup add <id> <name> [kind] [detail]
-//!   backup list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
+//!   backup create PATH...         Create a .tar.gz backup of PATHs
+//!   backup list                   List snapshots (newest first)
+//!   backup show NAME              Show manifest for a snapshot
+//!   backup restore [NAME]         Restore newest (or named) snapshot
+//!   backup delete NAME            Delete a snapshot
 //!
-//! Store location: `--store PATH`, `$SIGMAOS_CONFIGURATION_BACKUP_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/configuration-backup.db`.
+//! Root: $SIGMAOS_BACKUP_DIR else XDG data dir. Base for archive paths:
+//! $SIGMAOS_BACKUP_BASE (default /). Tar: $SIGMAOS_TAR.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use configuration_backup::{Backup, ConfigurationBackup, Event};
+use configuration_backup::ConfigurationBackup;
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-configuration-backup: {msg}");
@@ -23,142 +22,74 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: sigmaos-configuration-backup [--store PATH] <command>\n\
+        "usage: sigmaos-configuration-backup <command>\n\
          \n\
          commands:\n\
-         \x20 backup add <id> <name> [kind] [detail]\n\
-         \x20 backup list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
+         \x20 create PATH...      backup files/dirs (absolute paths)\n\
+         \x20 list                list snapshots\n\
+         \x20 show NAME.tar.gz    show manifest\n\
+         \x20 restore [NAME]      restore newest or named snapshot\n\
+         \x20 delete NAME.tar.gz  delete a snapshot"
     );
     std::process::exit(2);
 }
 
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_CONFIGURATION_BACKUP_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/configuration-backup.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/configuration-backup.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("configuration-backup.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    if args.is_empty() || args[0] == "-h" || args[0] == "--help" {
         usage();
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match ConfigurationBackup::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "backup" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_backup(Backup {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
+    let mgr = ConfigurationBackup::new();
+    match args[0].as_str() {
+        "create" => {
+            let paths: Vec<PathBuf> = args[1..].iter().map(PathBuf::from).collect();
+            if paths.is_empty() {
+                return fail("no paths given");
             }
-            Some("list") => {
-                for it in store.backups() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
+            match mgr.create(&paths) {
+                Ok(name) => {
+                    println!("created {name}");
+                    ExitCode::SUCCESS
                 }
+                Err(e) => fail(e),
             }
-            _ => usage(),
+        }
+        "list" => match mgr.list() {
+            Ok(snaps) => {
+                for s in snaps {
+                    println!("{}", s.name);
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(e),
         },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+        "show" => {
+            let Some(name) = args.get(1) else { usage() };
+            match mgr.get(name) {
+                Ok(s) => {
+                    print!("{}", s.manifest);
+                    ExitCode::SUCCESS
                 }
+                Err(e) => fail(e),
             }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
+        }
+        "restore" => match mgr.restore(args.get(1).map(String::as_str)) {
+            Ok(name) => {
+                println!("restored {name}");
+                ExitCode::SUCCESS
             }
-            _ => usage(),
+            Err(e) => fail(e),
         },
-        "stats" => {
-            println!("backups: {}", store.backup_count());
-            println!("events: {}", store.event_count());
+        "delete" => {
+            let Some(name) = args.get(1) else { usage() };
+            match mgr.delete(name) {
+                Ok(()) => {
+                    println!("deleted {name}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e),
+            }
         }
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
