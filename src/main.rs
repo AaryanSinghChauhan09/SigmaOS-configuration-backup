@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-configuration-backup — config backup CLI.
 //!
 //! Commands:
