@@ -21,24 +21,29 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-configuration-backup <command>\n\
+const USAGE: &str = "usage: sigmaos-configuration-backup <command>\n\
          \n\
          commands:\n\
          \x20 create PATH...      backup files/dirs (absolute paths)\n\
          \x20 list                list snapshots\n\
          \x20 show NAME.tar.gz    show manifest\n\
          \x20 restore [NAME]      restore newest or named snapshot\n\
-         \x20 delete NAME.tar.gz  delete a snapshot"
-    );
+         \x20 delete NAME.tar.gz  delete a snapshot";
+
+fn usage() -> ! {
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() || args[0] == "-h" || args[0] == "--help" {
-        usage();
+        help();
     }
     let mgr = ConfigurationBackup::new();
     match args[0].as_str() {
