@@ -1,6 +1,6 @@
 ---
 name: sigmaos-configuration-backup-maintenance
-description: Maintain SigmaOS-configuration-backup (system): Configuration Backup
+description: "Maintain SigmaOS-configuration-backup (system): Configuration Backup"
 ---
 
 # SigmaOS-configuration-backup Maintenance & Parity Skill
