@@ -7,7 +7,7 @@ description = "Configuration Backup"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-configuration-backup"]
 depends_on = []
 
 [maturity]
