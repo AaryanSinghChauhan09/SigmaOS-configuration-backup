@@ -4,7 +4,7 @@ Configuration Backup
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-configuration-backup`
 - **Maturity:** Implemented
 - **Language:** rust
 
