@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** Configuration Backup
+- **Description:** Timestamped XDG config backups.
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-configuration-backup` · Version `0.1.0` · Kind `system_utilities` · Category `System Utilities`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No

@@ -3,7 +3,7 @@ name = "SigmaOS-configuration-backup"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "Configuration Backup"
+description = "Timestamped XDG config backups."
 upstream = []
 
 [contract]

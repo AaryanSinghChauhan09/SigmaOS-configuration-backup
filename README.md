@@ -1,6 +1,6 @@
 # SigmaOS-configuration-backup
 
-- **Description:** Configuration Backup
+- **Description:** Timestamped XDG config backups.
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~442 non-empty LOC
 - **Tests:** `tests/` present

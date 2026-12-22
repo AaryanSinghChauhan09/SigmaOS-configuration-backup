@@ -1,6 +1,6 @@
 # SigmaOS-configuration-backup Component Wiki
 
-Configuration Backup
+Timestamped XDG config backups.
 
 ## Component contract
 

@@ -1,10 +1,10 @@
 # SigmaOS-configuration-backup
 
-Configuration Backup
+Timestamped XDG config backups.
 
 ## Overview
 
-`SigmaOS-configuration-backup` — Configuration Backup. It follows the fleet-wide
+`SigmaOS-configuration-backup` — Timestamped XDG config backups.. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 

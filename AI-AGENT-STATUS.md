@@ -7,7 +7,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-configuration-backup
-- **Description:** Configuration Backup
+- **Description:** Timestamped XDG config backups.
 - **Implementation:** Rust — 3 source file(s), ~452 LOC + 1 shell script(s), ~77 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 3
